@@ -1,0 +1,12 @@
+services:
+  hasty:
+    build: .
+    container_name: hasty
+    ports:
+      - "8000:8000"
+    environment:
+      HASTY_DATA_DIR: /data
+      HASTY_AUTH_MODE: "none"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
