@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImportRecord, api, formatBytes } from '../api';
+import { IS_DEMO_MODE, ImportRecord, api, formatBytes } from '../api';
 
 interface Props {
   canImport: boolean;
@@ -76,7 +76,12 @@ export const ImportView: React.FC<Props> = ({ canImport, onImported }) => {
 
       <div className="card" style={{ marginBottom: 18 }}>
         <h3>Import Haste JSON Backup</h3>
-        {!canImport ? (
+        {IS_DEMO_MODE ? (
+          <div className="banner-info banner-warn" style={{ marginBottom: 0 }}>
+            Importing is turned off in this read-only demo, which shows a fictional household&rsquo;s
+            Haste backup. Run Hasty Web yourself to import your own backups.
+          </div>
+        ) : !canImport ? (
           <div className="banner-info banner-warn" style={{ marginBottom: 0 }}>
             Your account has read-only viewer access. An admin or founder role is required to
             import or switch snapshots.

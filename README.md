@@ -2,6 +2,9 @@
 
 A self-hosted web viewer companion for [Haste](https://github.com/binoio/haste). Import JSON backups exported from Haste and browse accounts, green-bar checkbook registers, split transactions, category and cash-flow reports, and scheduled bills from any browser.
 
+
+**Live read-only demo (Pyodide + SQLite in WebAssembly):** [`https://bino.io/hasty-web/`](https://bino.io/hasty-web/) — runs the real Python query code in your browser against a fictional household's Haste backup; importing is disabled and nothing is uploaded or saved.
+
 ## Features
 
 - **Haste JSON Backup Import & History**: Upload Haste backup `.json` files via the web UI or CLI (`scripts/import_backup.py`). Raw JSON snapshots are archived under `<HASTY_DATA_DIR>/imports/` and loaded atomically into SQLite (`<HASTY_DATA_DIR>/hasty.db`) with one-click snapshot switching.
@@ -32,4 +35,18 @@ Open `http://localhost:8000`. The included `docker-compose.yml` sets `HASTY_AUTH
 
 ```bash
 python3 scripts/import_backup.py /path/to/haste-backup.json --data-dir /data
+```
+
+## Read-Only Browser Demo (GitHub Pages)
+
+`.github/workflows/pages.yml` publishes a read-only build to GitHub Pages on every push to `main`:
+
+- `scripts/bundle_pyodide_demo.py` zips the stdlib-only modules (`queries.py`, `importer.py`, …) and SQL migrations, and generates the fictional backup with `scripts/make_demo_backup.py`.
+- The frontend is built with `VITE_DEMO_MODE=pyodide`; API calls go to `frontend/public/pyodide/demo_router.py` running in Pyodide instead of the server, so the demo and the server share the same queries.
+
+To try it locally:
+
+```bash
+python3 scripts/bundle_pyodide_demo.py
+cd frontend && VITE_DEMO_MODE=pyodide npm run dev
 ```
