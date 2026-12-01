@@ -4,9 +4,11 @@ import {
   CategoryOption,
   TransactionsResponse,
   api,
+  IS_DEMO_MODE,
   apiUrl,
   formatCurrency,
 } from '../api';
+import { downloadDemoCsv } from '../pyodide/bridge';
 
 interface Props {
   accounts: Account[];
@@ -81,7 +83,7 @@ export const RegisterView: React.FC<Props> = ({
 
   const activeAccount = accounts.find((a) => a.id === selectedAccountId) ?? null;
 
-  const csvHref = apiUrl('api/export/csv', {
+  const csvParams = {
     account_id: selectedAccountId ?? undefined,
     q: q.trim() || undefined,
     category: category || undefined,
@@ -89,7 +91,8 @@ export const RegisterView: React.FC<Props> = ({
     date_to: dateTo || undefined,
     cleared: cleared || undefined,
     type: txType || undefined,
-  });
+  };
+  const csvHref = apiUrl('api/export/csv', csvParams);
 
   const resetFilters = () => {
     setQ('');
@@ -125,9 +128,15 @@ export const RegisterView: React.FC<Props> = ({
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <a className="btn" href={csvHref} download="hasty-export.csv" style={{ textDecoration: 'none' }}>
-            Export CSV
-          </a>
+          {IS_DEMO_MODE ? (
+            <button className="btn" onClick={() => void downloadDemoCsv(csvParams)}>
+              Export CSV
+            </button>
+          ) : (
+            <a className="btn" href={csvHref} download="hasty-export.csv" style={{ textDecoration: 'none' }}>
+              Export CSV
+            </a>
+          )}
         </div>
       </div>
 

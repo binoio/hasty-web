@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Account, MeResponse, SummaryResponse, api, formatCurrency } from './api';
+import { Account, IS_DEMO_MODE, MeResponse, SummaryResponse, api, formatCurrency } from './api';
 import { BillsBudgetsView } from './components/BillsBudgetsView';
 import { DashboardView } from './components/DashboardView';
 import { ImportView } from './components/ImportView';
@@ -152,7 +152,22 @@ export const App: React.FC = () => {
         </aside>
 
         <main className="main-content">
+          {IS_DEMO_MODE && (
+            <div className="banner-info banner-warn">
+              <strong>Read-only demo.</strong> Hasty Web is running entirely in your browser
+              (Python in WebAssembly via Pyodide) with a fictional household&rsquo;s Haste backup.
+              Nothing is uploaded or saved.{' '}
+              <a href="https://github.com/binoio/hasty-web">Source on GitHub</a>
+            </div>
+          )}
           {error && <div className="banner-info banner-err">{error}</div>}
+          {IS_DEMO_MODE && !summary && !error ? (
+            <div className="card" style={{ color: 'var(--muted)' }}>
+              Starting Hasty in your browser (Pyodide)&hellip; the first load downloads the Python
+              runtime and can take a few seconds.
+            </div>
+          ) : (
+          <>
 
           {tab === 'dashboard' && (
             <DashboardView
@@ -175,6 +190,8 @@ export const App: React.FC = () => {
           {tab === 'bills' && <BillsBudgetsView />}
           {tab === 'import' && (
             <ImportView canImport={!!me?.can_import} onImported={() => void loadCore()} />
+          )}
+          </>
           )}
         </main>
       </div>

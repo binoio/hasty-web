@@ -1,3 +1,5 @@
+import { pyodideRpc } from './pyodide/bridge';
+
 export interface ImportRecord {
   id: number;
   filename: string;
@@ -166,20 +168,30 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'pyodide';
+
+type Params = Record<string, string | number | boolean | undefined>;
+
+/** Server request, or the same call answered in-browser by the Pyodide demo. */
+function call<T>(method: string, path: string, params?: Params): Promise<T> {
+  return IS_DEMO_MODE ? pyodideRpc<T>(method, params ?? {}) : fetchJson<T>(apiUrl(path, params));
+}
+
 export const api = {
-  me: () => fetchJson<MeResponse>(apiUrl('api/me')),
-  summary: () => fetchJson<SummaryResponse>(apiUrl('api/summary')),
-  categories: () => fetchJson<CategoryOption[]>(apiUrl('api/categories')),
+  me: () => call<MeResponse>('me', 'api/me'),
+  summary: () => call<SummaryResponse>('summary', 'api/summary'),
+  categories: () => call<CategoryOption[]>('categories', 'api/categories'),
   transactions: (params: Record<string, string | number | undefined>) =>
-    fetchJson<TransactionsResponse>(apiUrl('api/transactions', params)),
+    call<TransactionsResponse>('transactions', 'api/transactions', params),
   categoryReport: (params: Record<string, string | boolean | undefined>) =>
-    fetchJson<CategoryReportResponse>(apiUrl('api/reports/categories', params)),
+    call<CategoryReportResponse>('categoryReport', 'api/reports/categories', params),
   cashflowReport: (params: Record<string, string | boolean | undefined>) =>
-    fetchJson<CashflowItem[]>(apiUrl('api/reports/cashflow', params)),
-  bills: () => fetchJson<ScheduledBill[]>(apiUrl('api/bills')),
-  budgets: () => fetchJson<BudgetCategory[]>(apiUrl('api/budgets')),
-  imports: () => fetchJson<ImportRecord[]>(apiUrl('api/imports')),
+    call<CashflowItem[]>('cashflowReport', 'api/reports/cashflow', params),
+  bills: () => call<ScheduledBill[]>('bills', 'api/bills'),
+  budgets: () => call<BudgetCategory[]>('budgets', 'api/budgets'),
+  imports: () => call<ImportRecord[]>('imports', 'api/imports'),
   uploadImport: async (file: File): Promise<ImportRecord> => {
+    if (IS_DEMO_MODE) throw new Error('This demo is read-only.');
     const form = new FormData();
     form.append('file', file);
     return fetchJson<ImportRecord>(apiUrl('api/imports'), {
@@ -187,8 +199,10 @@ export const api = {
       body: form,
     });
   },
-  activateImport: (id: number) =>
-    fetchJson<ImportRecord>(apiUrl(`api/imports/${id}/activate`), { method: 'POST' }),
+  activateImport: (id: number) => {
+    if (IS_DEMO_MODE) return Promise.reject(new Error('This demo is read-only.'));
+    return fetchJson<ImportRecord>(apiUrl(`api/imports/${id}/activate`), { method: 'POST' });
+  },
 };
 
 export function formatCurrency(amount: number): string {
